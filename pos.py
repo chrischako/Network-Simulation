@@ -11,7 +11,7 @@ def pos(seed=42):
     ar = 100  # area of 100m x 100m
 
     # setting nodes
-    nd = 20  # number of nodes
+    nd = 100  # number of nodes
 
     # positions stay deterministic for a given seed
     position_rng = np.random.default_rng(seed)
@@ -50,8 +50,11 @@ def r_data(node_positions, roles=None, seed=None):
             pairs.append((tx_idx, rx_idx))
 
     output_lines = []
+    all_transmitters = [tx_idx for tx_idx, _ in pairs]
     for tx_idx, rx_idx in pairs:
-        sinr, capacity, dist, fspl = calculate_metrics(tx_idx, rx_idx, node_positions)
+        sinr, capacity, dist, fspl = calculate_metrics(
+            tx_idx, rx_idx, node_positions, all_transmitters
+        )
         sinr_db = 10 * np.log10(sinr)
         cap_mbps = capacity / 1e6
         line = (

@@ -71,9 +71,10 @@ def load_results(path: Path) -> tuple[np.ndarray, np.ndarray]:
     """Parse simulator text into input features and three target values.
 
     ``results.txt`` stores the transmitter and receiver counts on a separate
-    ``Trial`` line, followed by several pair-result lines.  The current role
-    counts are therefore remembered while the file is scanned.  For every
-    pair-result line, one feature row and one capacity target are appended.
+    ``Trial`` line, followed by several pair-result lines. The current role
+    counts are therefore remembered while the file is scanned. Repeated input
+    feature rows are discarded so they cannot appear on both sides of the
+    later train/test split. Conflicting targets for the same inputs are errors.
 
     Args:
         path: Text file produced by ``metrics.save_all_results``.
@@ -131,7 +132,33 @@ def load_results(path: Path) -> tuple[np.ndarray, np.ndarray]:
         raise ValueError(f"No result rows found in {path}")
     # float64 preserves the decimal values and is the standard numeric type
     # expected by scikit-learn estimators.
-    return np.asarray(features, dtype=np.float64), np.asarray(targets, dtype=np.float64)
+    feature_array = np.asarray(features, dtype=np.float64)
+    target_array = np.asarray(targets, dtype=np.float64)
+    unique_features = []
+    unique_targets = []
+    target_by_feature = {}
+    duplicate_count = 0
+
+    for feature_row, target_row in zip(feature_array, target_array):
+        feature_key = tuple(feature_row)
+        target_value = tuple(target_row)
+        previous_target = target_by_feature.get(feature_key)
+        if previous_target is not None:
+            if previous_target != target_value:
+                raise ValueError(
+                    f"Conflicting targets for duplicate input features in {path}: {feature_key}"
+                )
+            duplicate_count += 1
+            continue
+
+        target_by_feature[feature_key] = target_value
+        unique_features.append(feature_row)
+        unique_targets.append(target_row)
+
+    if duplicate_count:
+        print(f"Ignored {duplicate_count} duplicate records from {path}.")
+
+    return np.asarray(unique_features), np.asarray(unique_targets)
 
 
 def resolve_data_path(requested: Path) -> Path:

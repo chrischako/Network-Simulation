@@ -1,6 +1,12 @@
+from pathlib import Path
+
 import numpy as np
 import matplotlib.pyplot as plt
-from metrics import save_all_results
+from metrics import (
+    save_all_results,
+    save_grouped_pair_results,
+    save_pair_schedule_plot,
+)
 from pos import pos, r_data
 
 if __name__ == "__main__":
@@ -10,6 +16,22 @@ if __name__ == "__main__":
     for i in range(1, 51):
         pairs, output_lines = r_data(node_positions, roles)
         save_all_results(i, pairs, roles, node_positions, output_lines=output_lines, append=(i > 1))
+        schedule_results = save_grouped_pair_results(
+            i,
+            pairs,
+            roles,
+            node_positions,
+            slot_size=3,
+            append=(i > 1),
+        )
+
+    schedule_plot_path = Path(__file__).with_name("pairs_schedule.png")
+    save_pair_schedule_plot(
+        schedule_results,
+        node_positions,
+        output_path=str(schedule_plot_path),
+    )
+    print(f"Saved pair schedule plot: {schedule_plot_path}")
 
     # Plot the nodes and links once using the same fixed positions
     plt.figure(figsize=(8, 8))
@@ -46,4 +68,7 @@ if __name__ == "__main__":
     plt.title('Node Positions and Traffic Roles')
     plt.legend()
     plt.grid(True)
+    plot_path = Path(__file__).with_name("network_topology.png")
+    plt.savefig(plot_path, dpi=150, bbox_inches="tight")
+    print(f"Saved network topology plot: {plot_path}")
     plt.show()
